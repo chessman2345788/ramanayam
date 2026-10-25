@@ -61,6 +61,34 @@ const unitVariants = {
 };
 
 /**
+ * Default fallback launch target date: 30 days from now.
+ * Target date set to: November 25, 2026 00:00:00 IST (+05:30).
+ * Can also be overridden dynamically via NEXT_PUBLIC_LAUNCH_DATE environment variable.
+ */
+export const DEFAULT_LAUNCH_DATE = "2026-11-25T00:00:00+05:30";
+
+export function resolveLaunchTargetDate(): Date {
+  const envDate = process.env.NEXT_PUBLIC_LAUNCH_DATE;
+  if (envDate) {
+    const parsed = new Date(envDate);
+    // If the configured env date is valid and in the future, use it
+    if (!isNaN(parsed.getTime()) && parsed.getTime() > Date.now()) {
+      return parsed;
+    }
+  }
+
+  const fallback = new Date(DEFAULT_LAUNCH_DATE);
+  if (fallback.getTime() > Date.now()) {
+    return fallback;
+  }
+
+  // Graceful rolling fallback: 30 days from current date
+  const rollingDate = new Date();
+  rollingDate.setDate(rollingDate.getDate() + 30);
+  return rollingDate;
+}
+
+/**
  * Live countdown timer tailored for Ramanayam Launching Soon.
  * Warm cream website palette with white glass cards, gold accents, and deep charcoal digits.
  */
@@ -74,24 +102,14 @@ export function LaunchCountdown() {
   });
 
   useEffect(() => {
-    const rawDate = process.env.NEXT_PUBLIC_LAUNCH_DATE;
-    if (!rawDate) {
-      setState("no-date");
-      return;
-    }
+    const targetDate = resolveLaunchTargetDate();
 
-    const parsed = new Date(rawDate);
-    if (isNaN(parsed.getTime())) {
-      setState("no-date");
-      return;
-    }
-
-    const result = tick(parsed);
+    const result = tick(targetDate);
     setState(result.state);
     setTimeLeft(result.time);
 
     const interval = setInterval(() => {
-      const r = tick(parsed);
+      const r = tick(targetDate);
       setState(r.state);
       setTimeLeft(r.time);
     }, 1000);
