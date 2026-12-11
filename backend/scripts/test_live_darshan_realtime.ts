@@ -7,7 +7,7 @@ import { UserRole, AccountStatus } from "@prisma/client";
 import app from "../src/app";
 import { prisma } from "../src/prisma";
 import { seedLiveDarshanStreams } from "../src/seeds/liveDarshan.seed";
-import { createSocketServer, closeSocketServer, getRedisStatus } from "../src/realtime";
+import { createSocketServer, closeSocketServer } from "../src/realtime";
 import { generateAccessToken } from "../src/modules/auth/auth.utils";
 
 function waitForEvent<T = any>(
@@ -89,15 +89,6 @@ async function run() {
   const customerToken = generateAccessToken({ id: testCustomer.id, role: testCustomer.role });
   const adminToken = generateAccessToken({ id: testAdmin.id, role: testAdmin.role });
 
-  // Configure unreachable Redis briefly if REDIS_ENABLED isn't already true to verify outage resilience
-  const prevRedisEnabled = process.env.REDIS_ENABLED;
-  const prevRedisPort = process.env.REDIS_PORT;
-  if (prevRedisEnabled !== "true") {
-    process.env.REDIS_ENABLED = "true";
-    process.env.REDIS_HOST = "127.0.0.1";
-    process.env.REDIS_PORT = "6399"; // Closed port to test graceful outage handling
-  }
-
   const httpServer = http.createServer(app);
   await createSocketServer(httpServer);
 
@@ -105,13 +96,6 @@ async function run() {
   const addr = httpServer.address() as { port: number };
   const baseUrl = `http://127.0.0.1:${addr.port}`;
   console.log(`Test HTTP + Socket.IO server listening on ${baseUrl}`);
-
-  const redisStatus = getRedisStatus();
-  console.log("Redis status during test:", redisStatus);
-  assert.ok(
-    redisStatus.mode === "redis" || redisStatus.mode === "memory-fallback",
-    "Expected redis or graceful memory-fallback mode",
-  );
 
   const createdMessageIds: string[] = [];
   const sockets: ClientSocket[] = [];
@@ -423,8 +407,6 @@ async function run() {
     });
     await prisma.user.deleteMany({ where: { id: { in: [testCustomer.id, testAdmin.id] } } });
 
-    process.env.REDIS_ENABLED = prevRedisEnabled;
-    if (prevRedisPort) process.env.REDIS_PORT = prevRedisPort;
     await prisma.$disconnect();
   }
 }

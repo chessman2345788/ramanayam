@@ -1,11 +1,9 @@
 import http from "http";
 import { Server as SocketIOServer, Socket } from "socket.io";
-import { createAdapter } from "@socket.io/redis-adapter";
 import { z } from "zod";
 import { AccountStatus, ChatModerationStatus, ModerationAction } from "@prisma/client";
 import { prisma } from "../prisma";
 import logger from "../components/logger";
-import { initRedis, getRedisAdapterClients, closeRedis } from "./redis";
 import { ALLOWED_REACTIONS, AllowedReaction, presenceService } from "./presence.service";
 import { AuthenticatedSocket, authenticateSocketMiddleware } from "./socket.auth";
 
@@ -270,15 +268,7 @@ export async function createSocketServer(httpServer: http.Server): Promise<Socke
     maxHttpBufferSize: 16 * 1024, // 16 KB cap per payload
   });
 
-  // Connect Redis and attach Socket.IO Redis Adapter if enabled/available
-  await initRedis();
-  const adapterClients = getRedisAdapterClients();
-  if (adapterClients) {
-    io.adapter(createAdapter(adapterClients.pubClient, adapterClients.subClient));
-    logger.info("Socket.IO Redis Adapter attached for horizontal scaling.");
-  } else {
-    logger.warn("Socket.IO running without Redis Adapter (single-instance fallback).");
-  }
+  logger.info("Socket.IO real-time server initialized (in-memory presence mode).");
 
   io.use(authenticateSocketMiddleware);
 
@@ -757,6 +747,4 @@ export async function closeSocketServer(): Promise<void> {
     });
     ioInstance = null;
   }
-
-  await closeRedis();
 }
