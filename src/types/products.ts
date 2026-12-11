@@ -79,15 +79,34 @@ export interface CartItem {
   quantity: number;
 }
 
+export type LiveDarshanStatus = "OFFLINE" | "SCHEDULED" | "LIVE" | "ENDED";
+
+export interface AartiScheduleItem {
+  name: string;
+  time: string;
+  active: boolean;
+}
+
 export interface LiveDarshan {
   id: string;
+  slug?: string;
   title: string;
   temple: string;
+  templeName?: string;
   deity: string;
   location: string;
+  currentAarti?: string | null;
+  description?: string | null;
+  status?: LiveDarshanStatus;
   isLive: boolean;
-  scheduledAt: string;
+  scheduledAt: string | null;
+  startedAt?: string | null;
+  endedAt?: string | null;
   viewerCount: number;
   thumbnailUrl: string;
-  streamUrl?: string;
+  playbackId?: string | null;
+  streamUrl?: string | null;
+  aartiSchedule?: AartiScheduleItem[];
+  reactionCounts?: Record<string, number>;
+  isFeatured?: boolean;
 }

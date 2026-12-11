@@ -1,10 +1,34 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { ArrowRight } from "lucide-react";
+import { LiveDarshanService } from "@/services/liveDarshan.service";
+import type { LiveDarshan } from "@/types/products";
 
 export function LiveDarshanStrip() {
+  const [stream, setStream] = useState<LiveDarshan | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    LiveDarshanService.fetchFeaturedStream()
+      .then((data) => {
+        if (!cancelled && data) setStream(data);
+      })
+      .catch(() => {
+        // Keep fallback offline/scheduled state
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const isLive = Boolean(stream?.isLive);
+  const statusLabel = isLive ? "Live Now" : stream?.status || "Scheduled";
+  const title = stream?.title || "Kashi Vishwanath Morning Aarti";
+  const viewerCount = stream?.viewerCount ?? 0;
+
   return (
     <div
       style={{
@@ -24,13 +48,13 @@ export function LiveDarshanStrip() {
       >
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
           <motion.span
-            animate={{ opacity: [1, 0.3, 1] }}
-            transition={{ duration: 1.2, repeat: Infinity }}
+            animate={isLive ? { opacity: [1, 0.3, 1] } : { opacity: 1 }}
+            transition={isLive ? { duration: 1.2, repeat: Infinity } : undefined}
             style={{
               width: 7,
               height: 7,
               borderRadius: "50%",
-              background: "#FCA5A5",
+              background: isLive ? "#FCA5A5" : "#FCD34D",
               display: "block",
             }}
           />
@@ -39,11 +63,11 @@ export function LiveDarshanStrip() {
               fontSize: 11,
               fontWeight: 700,
               letterSpacing: "0.12em",
-              color: "#FCA5A5",
+              color: isLive ? "#FCA5A5" : "#FDE68A",
               textTransform: "uppercase",
             }}
           >
-            Live Now
+            {statusLabel}
           </span>
           <span
             style={{
@@ -53,7 +77,7 @@ export function LiveDarshanStrip() {
             }}
           />
           <span style={{ fontSize: 13, color: "rgba(245,230,208,0.9)" }}>
-            Kashi Vishwanath Morning Aarti
+            {title}
           </span>
         </div>
 
@@ -69,7 +93,7 @@ export function LiveDarshanStrip() {
           }}
         >
           <span style={{ fontSize: 11, color: "rgba(245,230,208,0.5)" }} className="hidden sm:inline">
-            12,453 watching
+            {viewerCount.toLocaleString()} watching
           </span>
           <span style={{ marginLeft: 12 }}>Watch</span>
           <ArrowRight size={14} />

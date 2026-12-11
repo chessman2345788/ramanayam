@@ -1,14 +1,39 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { MapPin, Users, ArrowRight } from "lucide-react";
+import { LiveDarshanService } from "@/services/liveDarshan.service";
+import type { LiveDarshan } from "@/types/products";
 
 export function LiveDarshanCard() {
   const [imgError, setImgError] = useState(false);
   const [hovered, setHovered] = useState(false);
+  const [stream, setStream] = useState<LiveDarshan | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    LiveDarshanService.fetchFeaturedStream()
+      .then((data) => {
+        if (!cancelled && data) setStream(data);
+      })
+      .catch(() => {
+        // Fallback to offline/scheduled display without faking live metrics
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const isLive = Boolean(stream?.isLive);
+  const statusLabel = isLive ? "LIVE" : stream?.status || "SCHEDULED";
+  const statusEyebrow = isLive ? "(•) NOW STREAMING" : `(•) ${stream?.status || "SCHEDULED"}`;
+  const templeName = stream?.temple || "Kashi Vishwanath Temple";
+  const streamTitle = stream?.title || "Kashi Vishwanath Morning Aarti";
+  const location = stream?.location || "Varanasi, Uttar Pradesh";
+  const viewerCount = stream?.viewerCount ?? 0;
 
   return (
     <section style={{ padding: "64px 0", background: "#F5F0E8" }}>
@@ -102,13 +127,13 @@ export function LiveDarshanCard() {
               }}
             >
               <motion.div
-                animate={{ opacity: [1, 0.3, 1] }}
-                transition={{ duration: 1.2, repeat: Infinity }}
+                animate={isLive ? { opacity: [1, 0.3, 1] } : { opacity: 1 }}
+                transition={isLive ? { duration: 1.2, repeat: Infinity } : undefined}
                 style={{
                   width: 8,
                   height: 8,
                   borderRadius: "50%",
-                  background: "#EF4444",
+                  background: isLive ? "#EF4444" : "#F59E0B",
                 }}
               />
               <span
@@ -119,7 +144,7 @@ export function LiveDarshanCard() {
                   letterSpacing: "0.12em",
                 }}
               >
-                LIVE
+                {statusLabel}
               </span>
             </div>
 
@@ -186,7 +211,7 @@ export function LiveDarshanCard() {
                   color: "#E8660A",
                 }}
               >
-                (•) NOW STREAMING
+                {statusEyebrow}
               </span>
             </div>
 
@@ -201,7 +226,7 @@ export function LiveDarshanCard() {
                 margin: "0 0 8px",
               }}
             >
-              Kashi Vishwanath Temple
+              {templeName}
             </h3>
 
             {/* Subtitle */}
@@ -213,7 +238,7 @@ export function LiveDarshanCard() {
                 lineHeight: 1.6,
               }}
             >
-              Kashi Vishwanath Morning Aarti
+              {streamTitle}
             </p>
 
             {/* Details */}
@@ -228,13 +253,13 @@ export function LiveDarshanCard() {
               <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                 <MapPin size={14} color="#A8822A" />
                 <span style={{ fontSize: 13, color: "rgba(26,15,10,0.55)" }}>
-                  Varanasi, Uttar Pradesh
+                  {location}
                 </span>
               </div>
               <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                 <Users size={14} color="#A8822A" />
                 <span style={{ fontSize: 13, color: "rgba(26,15,10,0.55)" }}>
-                  12,453 watching
+                  {viewerCount.toLocaleString()} watching
                 </span>
               </div>
             </div>

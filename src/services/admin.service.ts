@@ -339,4 +339,118 @@ export const AdminService = {
     const res = await axiosClient.patch("/settings/bulk", { settings });
     return res.data?.data || res.data;
   },
+
+  // ─── Live Darshan Admin Management & Moderation ───────────────────────
+
+  fetchDarshanStreamsFromApi: async (): Promise<AdminDarshanStream[]> => {
+    const res = await axiosClient.get("/live-darshan/admin/streams");
+    return res.data?.data?.streams || res.data?.streams || [];
+  },
+
+  createDarshanStreamInApi: async (data: Record<string, unknown>): Promise<AdminDarshanStream> => {
+    const res = await axiosClient.post("/live-darshan/admin/streams", data);
+    return res.data?.data?.stream || res.data?.stream;
+  },
+
+  updateDarshanStreamInApi: async (id: string, data: Record<string, unknown>): Promise<AdminDarshanStream> => {
+    const res = await axiosClient.patch(`/live-darshan/admin/streams/${id}`, data);
+    return res.data?.data?.stream || res.data?.stream;
+  },
+
+  updateDarshanStreamStatusInApi: async (
+    id: string,
+    data: { status: string; currentAarti?: string | null; playbackId?: string | null; streamUrl?: string | null },
+  ): Promise<AdminDarshanStream> => {
+    const res = await axiosClient.patch(`/live-darshan/admin/streams/${id}/status`, data);
+    return res.data?.data?.stream || res.data?.stream;
+  },
+
+  fetchDarshanMessagesFromApi: async (
+    streamId: string,
+    params?: { status?: string; cursor?: string; limit?: number },
+  ): Promise<{ messages: AdminDarshanMessage[]; nextCursor: string | null; hasMore: boolean }> => {
+    const res = await axiosClient.get(`/live-darshan/admin/streams/${streamId}/messages`, { params });
+    const payload = res.data?.data || res.data;
+    return {
+      messages: payload?.messages || [],
+      nextCursor: payload?.nextCursor || null,
+      hasMore: Boolean(payload?.hasMore),
+    };
+  },
+
+  moderateDarshanMessageInApi: async (
+    messageId: string,
+    action: "DELETE_MESSAGE" | "HIDE_MESSAGE" | "RESTORE_MESSAGE",
+    reason?: string,
+  ): Promise<unknown> => {
+    const res = await axiosClient.patch(`/live-darshan/admin/messages/${messageId}/moderate`, {
+      action,
+      reason,
+    });
+    return res.data?.data || res.data;
+  },
+
+  moderateDarshanParticipantInApi: async (
+    streamId: string,
+    data: {
+      targetUserId?: string;
+      targetGuestSessionId?: string;
+      action: "MUTE_USER" | "UNMUTE_USER" | "BLOCK_USER";
+      durationMinutes?: number;
+      reason?: string;
+    },
+  ): Promise<unknown> => {
+    const res = await axiosClient.post(`/live-darshan/admin/streams/${streamId}/participants/moderate`, data);
+    return res.data?.data || res.data;
+  },
+
+  fetchDarshanModerationLogsFromApi: async (streamId?: string, limit = 50): Promise<AdminModerationLog[]> => {
+    const res = await axiosClient.get("/live-darshan/admin/moderation-logs", {
+      params: { streamId, limit },
+    });
+    return res.data?.data?.logs || res.data?.logs || [];
+  },
 };
+
+export interface AdminDarshanStream {
+  id: string;
+  slug: string;
+  title: string;
+  temple?: string;
+  templeName: string;
+  location: string;
+  deity: string;
+  currentAarti?: string | null;
+  description?: string | null;
+  thumbnailUrl?: string | null;
+  playbackId?: string | null;
+  streamUrl?: string | null;
+  status: "OFFLINE" | "SCHEDULED" | "LIVE" | "ENDED";
+  scheduledAt?: string | null;
+  startedAt?: string | null;
+  endedAt?: string | null;
+  viewerCount?: number;
+  isFeatured?: boolean;
+  isActive?: boolean;
+  aartiSchedule?: Array<{ name: string; time: string; active: boolean }>;
+}
+
+export interface AdminDarshanMessage {
+  id: string;
+  streamId: string;
+  userId?: string | null;
+  guestSessionId?: string | null;
+  author: string;
+  isGuest?: boolean;
+  message: string;
+  moderationStatus: "VISIBLE" | "HIDDEN" | "DELETED";
+  createdAt: string;
+}
+
+export interface AdminModerationLog {
+  id: string;
+  action: string;
+  reason?: string | null;
+  createdAt: string;
+  moderator?: { firstName: string; lastName: string } | null;
+}

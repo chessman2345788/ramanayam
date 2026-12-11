@@ -1,15 +1,18 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { ArrowLeft, MapPin, Users, Send } from "lucide-react";
 import { motion } from "framer-motion";
 import { LiveDarshanService } from "@/services/liveDarshan.service";
-import { useLiveDarshan } from "@/features/live-darshan/hooks/useLiveDarshan";
+import { AllowedReaction, useLiveDarshan } from "@/features/live-darshan/hooks/useLiveDarshan";
 import { DarshanStream } from "@/features/live-darshan/components/DarshanStream";
+
+const REACTIONS: AllowedReaction[] = ["🙏", "🪔", "🌺", "🕉️", "❤️"];
 
 const AARTI_TIMES = [
   { name: "Mangla Aarti", time: "03:00 AM", active: false },
-  { name: "Morning Aarti", time: "05:30 AM", active: true },
+  { name: "Morning Aarti", time: "05:30 AM", active: false },
   { name: "Bhog Aarti", time: "11:15 AM", active: false },
   { name: "Sandhya Aarti", time: "07:00 PM", active: false },
   { name: "Shayan Aarti", time: "10:30 PM", active: false },
@@ -17,16 +20,45 @@ const AARTI_TIMES = [
 
 export function LiveDarshanContent() {
   const streams = LiveDarshanService.getStreams();
-  const mainStream = streams[0];
+  const initialStream = streams[0];
 
   const {
+    stream: mainStream,
     messages,
     chatInput,
     imgError,
+    viewerCount,
+    reactionCounts,
+    typingUsers,
+    chatError,
+    isSending,
     setChatInput,
     setImgError,
     handleSendMessage,
-  } = useLiveDarshan(mainStream);
+    sendReaction,
+  } = useLiveDarshan(initialStream);
+
+  const chatScrollRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const el = chatScrollRef.current;
+    if (el) {
+      el.scrollTop = el.scrollHeight;
+    }
+  }, [messages.length]);
+
+  const scheduleList =
+    mainStream.aartiSchedule && mainStream.aartiSchedule.length > 0
+      ? mainStream.aartiSchedule
+      : AARTI_TIMES;
+
+  const isLive = Boolean(mainStream.isLive);
+  const statusLabel = isLive ? "LIVE" : mainStream.status || "OFFLINE";
+  const statusDotColor = isLive
+    ? "#EF4444"
+    : mainStream.status === "SCHEDULED"
+      ? "#F59E0B"
+      : "#9CA3AF";
 
   return (
     <div
@@ -85,7 +117,7 @@ export function LiveDarshanContent() {
             <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
               <Users size={14} color="#A8822A" />
               <span style={{ fontSize: 13, color: "rgba(26,15,10,0.6)" }}>
-                {mainStream.viewerCount.toLocaleString()} watching live
+                {viewerCount.toLocaleString()} {isLive ? "watching live" : "watching"}
               </span>
             </div>
           </div>
@@ -131,13 +163,13 @@ export function LiveDarshanContent() {
                 }}
               >
                 <motion.span
-                  animate={{ opacity: [1, 0.3, 1] }}
-                  transition={{ duration: 1, repeat: Infinity }}
+                  animate={isLive ? { opacity: [1, 0.3, 1] } : { opacity: 1 }}
+                  transition={isLive ? { duration: 1, repeat: Infinity } : undefined}
                   style={{
                     width: 8,
                     height: 8,
                     borderRadius: "50%",
-                    background: "#EF4444",
+                    background: statusDotColor,
                     display: "block",
                   }}
                 />
@@ -149,7 +181,7 @@ export function LiveDarshanContent() {
                     letterSpacing: "0.12em",
                   }}
                 >
-                  LIVE
+                  {statusLabel}
                 </span>
               </div>
             </div>
@@ -235,9 +267,9 @@ export function LiveDarshanContent() {
                   marginTop: 0,
                 }}
               >
-                TODAY'S SCHEDULE
+                TODAY&apos;S SCHEDULE
               </p>
-              {AARTI_TIMES.map(({ name, time, active }) => (
+              {scheduleList.map(({ name, time, active }) => (
                 <div
                   key={name}
                   style={{
@@ -296,6 +328,7 @@ export function LiveDarshanContent() {
                 LIVE CHAT
               </p>
               <div
+                ref={chatScrollRef}
                 style={{
                   flex: 1,
                   overflowY: "auto",
@@ -307,16 +340,77 @@ export function LiveDarshanContent() {
                   marginBottom: 16,
                 }}
               >
-                {messages.map((msg: any, i) => (
-                  <div key={i} style={{ fontSize: 13, lineHeight: 1.5 }}>
-                    <span style={{ color: "#E8660A", fontWeight: 600 }}>
-                      {msg.author || msg.userName || "Devotee"}:{" "}
-                    </span>
-                    <span style={{ color: "rgba(26,15,10,0.8)" }}>
-                      {msg.content || msg.text || msg.message || ""}
-                    </span>
+                {messages.length === 0 ? (
+                  <div style={{ fontSize: 13, lineHeight: 1.5, color: "rgba(26,15,10,0.5)" }}>
+                    Welcome to the sacred Live Darshan chat. Share your prayers below.
                   </div>
-                ))}
+                ) : (
+                  messages.map((msg, i) => (
+                    <div key={msg.id || i} style={{ fontSize: 13, lineHeight: 1.5 }}>
+                      <span style={{ color: "#E8660A", fontWeight: 600 }}>
+                        {msg.author || msg.userName || "Devotee"}:{" "}
+                      </span>
+                      <span style={{ color: "rgba(26,15,10,0.8)" }}>
+                        {msg.content || msg.message || ""}
+                      </span>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              {typingUsers.length > 0 && (
+                <p
+                  style={{
+                    fontSize: 12,
+                    color: "rgba(26,15,10,0.55)",
+                    margin: "0 0 8px",
+                    fontStyle: "italic",
+                  }}
+                >
+                  {typingUsers.length === 1
+                    ? `${typingUsers[0].displayName} is typing...`
+                    : `${typingUsers.length} devotees are typing...`}
+                </p>
+              )}
+
+              <div
+                style={{
+                  display: "flex",
+                  flexWrap: "wrap",
+                  gap: 6,
+                  marginBottom: 10,
+                }}
+              >
+                {REACTIONS.map((emoji) => {
+                  const count = reactionCounts[emoji] || 0;
+                  return (
+                    <button
+                      key={emoji}
+                      type="button"
+                      onClick={() => sendReaction(emoji)}
+                      aria-label={`Send ${emoji} reaction`}
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: 4,
+                        padding: "4px 10px",
+                        borderRadius: 100,
+                        background: "#F5F0E8",
+                        border: "0.5px solid rgba(26,15,10,0.12)",
+                        color: "#1A0F0A",
+                        fontSize: 12,
+                        cursor: "pointer",
+                      }}
+                    >
+                      <span>{emoji}</span>
+                      {count > 0 && (
+                        <span style={{ fontSize: 11, color: "rgba(26,15,10,0.65)", fontWeight: 600 }}>
+                          {count}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
               </div>
 
               <form
@@ -327,6 +421,7 @@ export function LiveDarshanContent() {
                   value={chatInput}
                   onChange={(e) => setChatInput(e.target.value)}
                   placeholder="Send 🙏 blessings..."
+                  maxLength={500}
                   style={{
                     flex: 1,
                     height: 40,
@@ -341,22 +436,29 @@ export function LiveDarshanContent() {
                 />
                 <button
                   type="submit"
+                  disabled={isSending || !chatInput.trim()}
                   style={{
                     width: 40,
                     height: 40,
                     borderRadius: "50%",
                     background: "#E8660A",
                     border: "none",
-                    cursor: "pointer",
+                    cursor: isSending ? "wait" : "pointer",
                     color: "white",
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
+                    opacity: isSending ? 0.7 : 1,
                   }}
                 >
                   <Send size={15} />
                 </button>
               </form>
+              {chatError && (
+                <p style={{ fontSize: 12, color: "#DC2626", margin: "8px 0 0" }}>
+                  {chatError}
+                </p>
+              )}
             </div>
           </div>
         </div>

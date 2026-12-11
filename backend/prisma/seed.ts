@@ -33,6 +33,9 @@ async function main() {
 });
 
 console.log("✅ Admin user created.");
+
+const { seedLiveDarshanStreams } = await import("../src/seeds/liveDarshan.seed");
+await seedLiveDarshanStreams();
 } 
 main()
   .catch((error) => {

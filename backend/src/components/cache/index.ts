@@ -1,34 +1,37 @@
-import { createClient } from "redis";
+import { getRedisCommandClient } from "../../realtime/redis";
 import logger from "../logger";
-
-const REDIS_ENABLED = process.env.REDIS_ENABLED === "true";
-let redisClient: any = null;
-
-if (REDIS_ENABLED) {
-  redisClient = createClient({
-    url: `redis://${process.env.REDIS_HOST || "localhost"}:${process.env.REDIS_PORT || 6379}`,
-    password: process.env.REDIS_PASSWORD || undefined,
-  });
-
-  redisClient.on("error", (err: any) => logger.error("Redis Client Error", err));
-  redisClient.on("connect", () => logger.info("Redis Client Connected"));
-}
 
 export const cache = {
   get: async (key: string): Promise<string | null> => {
-    if (!REDIS_ENABLED || !redisClient) return null;
-    return redisClient.get(key);
+    const client = getRedisCommandClient();
+    if (!client) return null;
+    try {
+      return await client.get(key);
+    } catch (err: any) {
+      logger.warn(`Cache get error (${key}): ${err?.message}`);
+      return null;
+    }
   },
   set: async (key: string, value: string, expirySeconds?: number): Promise<void> => {
-    if (!REDIS_ENABLED || !redisClient) return;
-    if (expirySeconds) {
-      await redisClient.set(key, value, { EX: expirySeconds });
-    } else {
-      await redisClient.set(key, value);
+    const client = getRedisCommandClient();
+    if (!client) return;
+    try {
+      if (expirySeconds) {
+        await client.set(key, value, { EX: expirySeconds });
+      } else {
+        await client.set(key, value);
+      }
+    } catch (err: any) {
+      logger.warn(`Cache set error (${key}): ${err?.message}`);
     }
   },
   del: async (key: string): Promise<void> => {
-    if (!REDIS_ENABLED || !redisClient) return;
-    await redisClient.del(key);
+    const client = getRedisCommandClient();
+    if (!client) return;
+    try {
+      await client.del(key);
+    } catch (err: any) {
+      logger.warn(`Cache del error (${key}): ${err?.message}`);
+    }
   },
 };

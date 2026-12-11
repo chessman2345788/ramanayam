@@ -1,3 +1,6 @@
+"use client";
+
+import { useState } from "react";
 import { motion } from "framer-motion";
 import Image from "next/image";
 import type { LiveDarshan } from "@/types/products";
@@ -13,6 +16,20 @@ export function DarshanStream({
   imgError,
   setImgError,
 }: DarshanStreamProps) {
+  const [isPlaying, setIsPlaying] = useState(false);
+
+  const resolvedStreamUrl =
+    mainStream.streamUrl ||
+    (mainStream.playbackId ? `https://stream.mux.com/${mainStream.playbackId}.m3u8` : null);
+  const canPlayLiveStream = mainStream.isLive && Boolean(resolvedStreamUrl);
+
+  const badgeLabel = mainStream.isLive ? "LIVE" : mainStream.status || "OFFLINE";
+  const badgeDotColor = mainStream.isLive
+    ? "#EF4444"
+    : mainStream.status === "SCHEDULED"
+      ? "#F59E0B"
+      : "#9CA3AF";
+
   return (
     <div>
       <div
@@ -25,36 +42,60 @@ export function DarshanStream({
           boxShadow: 'var(--shadow-xl)',
         }}
       >
-        {!imgError ? (
-          <Image
-            src={mainStream.thumbnailUrl}
-            alt={mainStream.title}
-            fill
-            style={{ objectFit: 'cover' }}
-            onError={() => setImgError(true)}
-            sizes="(max-width: 1024px) 100vw, 60vw"
+        {canPlayLiveStream && isPlaying && resolvedStreamUrl ? (
+          <video
+            src={resolvedStreamUrl}
+            poster={mainStream.thumbnailUrl}
+            controls
+            autoPlay
+            playsInline
+            style={{ width: '100%', height: '100%', objectFit: 'cover', background: '#1A1008' }}
           />
         ) : (
-          <div style={{ width: '100%', height: '100%', background: 'linear-gradient(135deg, #F3EDE3, #E8DCC8)' }} />
+          <>
+            {!imgError ? (
+              <Image
+                src={mainStream.thumbnailUrl}
+                alt={mainStream.title}
+                fill
+                style={{ objectFit: 'cover' }}
+                onError={() => setImgError(true)}
+                sizes="(max-width: 1024px) 100vw, 60vw"
+              />
+            ) : (
+              <div style={{ width: '100%', height: '100%', background: 'linear-gradient(135deg, #F3EDE3, #E8DCC8)' }} />
+            )}
+
+            <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.15)' }}>
+              <motion.div
+                whileHover={{ scale: 1.08 }}
+                whileTap={{ scale: 0.95 }}
+                onClick={() => {
+                  if (canPlayLiveStream) {
+                    setIsPlaying(true);
+                  }
+                }}
+                title={
+                  canPlayLiveStream
+                    ? "Watch Live Darshan"
+                    : mainStream.status === "SCHEDULED"
+                      ? "Darshan stream is scheduled — awaiting broadcast"
+                      : "Darshan stream is currently offline"
+                }
+                style={{
+                  width: 72, height: 72, borderRadius: '50%',
+                  background: 'rgba(245,124,0,0.9)',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  cursor: canPlayLiveStream ? 'pointer' : 'default',
+                  boxShadow: '0 8px 32px rgba(245,124,0,0.35)',
+                }}
+              >
+                <div style={{ width: 0, height: 0, borderLeft: '20px solid white', borderTop: '12px solid transparent', borderBottom: '12px solid transparent', marginLeft: 4 }} />
+              </motion.div>
+            </div>
+          </>
         )}
 
-        <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.15)' }}>
-          <motion.div
-            whileHover={{ scale: 1.08 }}
-            whileTap={{ scale: 0.95 }}
-            style={{
-              width: 72, height: 72, borderRadius: '50%',
-              background: 'rgba(245,124,0,0.9)',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              cursor: 'pointer',
-              boxShadow: '0 8px 32px rgba(245,124,0,0.35)',
-            }}
-          >
-            <div style={{ width: 0, height: 0, borderLeft: '20px solid white', borderTop: '12px solid transparent', borderBottom: '12px solid transparent', marginLeft: 4 }} />
-          </motion.div>
-        </div>
-
-      
         <div
           style={{
             position: 'absolute', top: 20, left: 20,
@@ -65,11 +106,13 @@ export function DarshanStream({
           }}
         >
           <motion.span
-            animate={{ opacity: [1, 0.3, 1] }}
-            transition={{ duration: 1.2, repeat: Infinity }}
-            style={{ width: 8, height: 8, borderRadius: '50%', background: '#EF4444', display: 'block' }}
+            animate={mainStream.isLive ? { opacity: [1, 0.3, 1] } : { opacity: 1 }}
+            transition={mainStream.isLive ? { duration: 1.2, repeat: Infinity } : undefined}
+            style={{ width: 8, height: 8, borderRadius: '50%', background: badgeDotColor, display: 'block' }}
           />
-          <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--live-red)', letterSpacing: '0.1em' }}>LIVE</span>
+          <span style={{ fontSize: 11, fontWeight: 700, color: mainStream.isLive ? 'var(--live-red)' : '#1A0F0A', letterSpacing: '0.1em' }}>
+            {badgeLabel}
+          </span>
         </div>
       </div>
 

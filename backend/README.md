@@ -108,3 +108,25 @@ backend/
   ```bash
   npm run format
   ```
+
+---
+
+## Live Darshan & Real-Time Chat Architecture
+
+The Express server hosts both REST APIs (`/api/v1`) and a persistent Socket.IO WebSocket server on the same HTTP server (`src/server.ts` + `src/realtime/`), designed to run on a persistent Node host (e.g., Render / Railway) alongside Vercel-hosted Next.js, managed PostgreSQL, and managed Redis.
+
+### Real-Time Components
+- **Socket.IO Server (`src/realtime/socket.server.ts`)**: Handles WebSocket connections, CORS allowlists (`CORS_ALLOWED_ORIGINS` / `CORS_ORIGIN`), room lifecycles (`darshan:<streamId>`), Zod payload validation, DB-first message persistence, and graceful shutdown.
+- **Socket Auth (`src/realtime/socket.auth.ts`)**: Verifies JWT access tokens (`JWT_SECRET`) against PostgreSQL `users` and supports authenticated users as well as sanitized guest sessions (`guestSessionId`). Never trusts client-supplied user IDs or roles.
+- **Redis Presence & Scaling (`src/realtime/redis.ts`, `src/realtime/presence.service.ts`)**:
+  - `@socket.io/redis-adapter` using dedicated `pubClient` and `subClient` for multi-instance fanout.
+  - Sorted sets (`darshan:viewers:<streamId>`) + per-viewer socket sets (`darshan:viewer_sockets:<streamId>:<viewerKey>`) for accurate unique active viewer counts across multiple tabs and expiring heartbeats.
+  - Short-TTL typing keys (`darshan:typing:<streamId>:<actorKey>`), reaction hashes (`darshan:reactions:<streamId>`), mute caches, and per-actor / per-IP Redis rate limits.
+  - Automatic graceful fallback if Redis is disabled or temporarily unavailable.
+
+### Production Deployment (Vercel + Render + Managed Redis + PostgreSQL)
+1. **PostgreSQL**: Run `npx prisma migrate deploy` in `backend/` before starting the service.
+2. **Managed Redis** (Upstash / Render Redis / Redis Cloud): Set `REDIS_ENABLED=true` and `REDIS_URL=rediss://...` (set `REDIS_TLS=true` if required).
+3. **Express + Socket.IO Service (Render / Railway)**: Configure `DATABASE_URL`, `DIRECT_URL`, `REDIS_ENABLED=true`, `REDIS_URL`, `JWT_SECRET`, `JWT_REFRESH_SECRET`, `COOKIE_SECRET`, `CORS_ALLOWED_ORIGINS=https://ramayanam.in,https://www.ramayanam.in`. Ensure WebSocket/WSS traffic is routed directly to this service.
+4. **Next.js Frontend (Vercel)**: Set `NEXT_PUBLIC_API_URL=https://<backend-host>/api/v1` and `NEXT_PUBLIC_SOCKET_URL=https://<backend-host>`.
+

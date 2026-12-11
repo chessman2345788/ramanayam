@@ -11,6 +11,7 @@ import { rateLimiter } from "./common/middleware/rateLimiter";
 import { errorHandler } from "./common/middleware/errorHandler";
 import { notFoundHandler } from "./common/middleware/notFoundHandler";
 import apiRouter from "./routes";
+import { getRedisStatus, getSocketServer } from "./realtime";
 
 // ─── Validate critical secrets at startup ────────────────────────────
 if (!process.env.COOKIE_SECRET) {
@@ -32,12 +33,12 @@ app.use(
         styleSrc: ["'self'", "'unsafe-inline'"],
         imgSrc: ["'self'", "data:", "https:"],
         connectSrc:
-       process.env.NODE_ENV === "production"
-       ? ["'self'", "https://ramayanam.in"]
-       : ["'self'", "http://localhost:5000"],
+          process.env.NODE_ENV === "production"
+            ? ["'self'", "https://ramayanam.in", "wss:"]
+            : ["'self'", "http://localhost:5000", "ws://localhost:5000"],
         fontSrc: ["'self'"],
         objectSrc: ["'none'"],
-        mediaSrc: ["'self'"],
+        mediaSrc: ["'self'", "https:"],
         frameSrc: ["'none'"],
       },
     },
@@ -55,7 +56,11 @@ app.use(
 );
 
 // ─── CORS ─────────────────────────────────────────────────────────────
-const allowedOrigins = (process.env.CORS_ORIGIN || "http://localhost:3000")
+const allowedOrigins = (
+  process.env.CORS_ALLOWED_ORIGINS ||
+  process.env.CORS_ORIGIN ||
+  "http://localhost:3000"
+)
   .split(",")
   .map((o) => o.trim())
   .filter(Boolean);
@@ -119,10 +124,17 @@ app.get("/", (_req: Request, res: Response) => {
 
 app.get("/health", (_req: Request, res: Response) => {
   const isProduction = process.env.NODE_ENV === "production";
+  const redisStatus = getRedisStatus();
+  const socketReady = Boolean(getSocketServer());
   res.status(200).json({
     success: true,
     status: "UP",
     uptime: process.uptime(),
+    realtime: {
+      socketIo: socketReady ? "UP" : "DOWN",
+      redis: redisStatus.mode,
+      redisConnected: redisStatus.connected,
+    },
     // Do NOT expose memory details in production (information leakage)
     ...(isProduction ? {} : { memoryUsage: process.memoryUsage() }),
     timestamp: new Date().toISOString(),

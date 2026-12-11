@@ -2,7 +2,6 @@
 
 import { motion } from "framer-motion";
 import { LaunchLogo } from "./LaunchLogo";
-import { LaunchCountdown } from "./LaunchCountdown";
 import { LaunchNotifyForm } from "./LaunchNotifyForm";
 import { LaunchBackground } from "./LaunchBackground";
 
@@ -18,8 +17,7 @@ const easeOut = [0.16, 1, 0.3, 1] as const;
  * 3. DEVOTION LIVES HERE (Refined gold tagline)
  * 4. Something Sacred Is Coming (Cormorant Garamond italic editorial hero headline)
  * 5. Short devotional positioning text
- * 6. Countdown Timer (White cards with gold accents)
- * 7. VIP Launch Notify Form
+ * 6. VIP Launch Notify Form
  *
  * Activated via NEXT_PUBLIC_LAUNCH_MODE=true in root page.tsx.
  */
@@ -195,12 +193,7 @@ export function LaunchingSoon() {
           with reverence for your spiritual journey.
         </motion.p>
 
-        {/* 5. COUNTDOWN TIMER */}
-        <div style={{ marginBottom: "clamp(36px, 5vh, 52px)", width: "100%" }}>
-          <LaunchCountdown />
-        </div>
-
-        {/* 6. DIVIDER */}
+        {/* 5. DIVIDER */}
         <div
           style={{
             width: 64,
@@ -211,7 +204,7 @@ export function LaunchingSoon() {
           }}
         />
 
-        {/* 7. VIP NOTIFY FORM */}
+        {/* 6. VIP NOTIFY FORM */}
         <LaunchNotifyForm />
       </div>
 

@@ -20,6 +20,7 @@ import {
   ChevronRight,
   Flame,
   X,
+  Radio,
 } from "lucide-react";
 import { useAdminLayout } from "./hooks/useAdminLayout";
 import { SidebarItem } from "./SidebarItem";
@@ -28,6 +29,7 @@ import { useAuthStore } from "@/store/auth";
 
 export const adminNavItems: NavItem[] = [
   { label: "Dashboard", href: "/admin", icon: LayoutDashboard },
+  { label: "Live Darshan", href: "/admin/live-darshan", icon: Radio },
   { label: "Products", href: "/admin/products", icon: Package },
   { label: "Categories", href: "/admin/categories", icon: Layers },
   { label: "Inventory", href: "/admin/inventory", icon: Boxes },

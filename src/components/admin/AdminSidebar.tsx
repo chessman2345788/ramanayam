@@ -25,6 +25,7 @@ import {
   Layout as LayoutIcon,
   PackageCheck,
   History,
+  Radio,
 } from "lucide-react";
 
 interface AdminSidebarProps {
@@ -36,6 +37,7 @@ interface AdminSidebarProps {
 
 const navItems = [
   { label: "Dashboard", href: "/admin", icon: LayoutDashboard },
+  { label: "Live Darshan", href: "/admin/live-darshan", icon: Radio },
   { label: "Festival Manager", href: "/admin/festivals", icon: Sparkles, badge: "New" },
   { label: "Puja Kit Builder", href: "/admin/puja-kits", icon: PackageCheck },
   { label: "Banner Manager", href: "/admin/banners", icon: ImageIcon },
