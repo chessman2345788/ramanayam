@@ -8,6 +8,26 @@ import { Heart, ShoppingBag, Star } from "lucide-react";
 import type { Product } from "@/data/products";
 import { useCartStore } from "@/store/cart";
 import { useWishlistStore } from "@/store/wishlist";
+import { normalizeProductImageUrl } from "@/services/product.service";
+
+export function ProductImageFallback({ iconSize = 48 }: { iconSize?: number }) {
+  return (
+    <div
+      style={{
+        position: "absolute",
+        inset: 0,
+        background: "linear-gradient(135deg, #FAF4EB 0%, #E6DDD0 100%)",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+      }}
+    >
+      <svg viewBox="0 0 64 64" width={iconSize} height={iconSize} fill="#D4A017" style={{ opacity: 0.45 }}>
+        <path d="M32 4 C32 4 28 16 20 22 C14 26.5 8 28 8 36 C8 44 14 48 22 48 C50 48 56 44 56 36 C56 28 50 26.5 44 22 C36 16 32 4 32 4 Z M32 46 C28 52 20 54 20 60 L44 60 C44 54 36 52 32 46 Z" />
+      </svg>
+    </div>
+  );
+}
 
 interface ProductCardProps {
   product: Product;
@@ -18,6 +38,7 @@ interface ProductCardProps {
 export function ProductCard({ product, index = 0 }: ProductCardProps) {
   const [hovered, setHovered] = useState(false);
   const [imgErr, setImgErr] = useState(false);
+  const validImage = normalizeProductImageUrl(product.image);
   const addItem = useCartStore((s) => s.addItem);
   const { toggleItem, isInWishlist } = useWishlistStore();
   const wished = isInWishlist(product.id);
@@ -95,9 +116,9 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
           }}
         >
           <Link href={`/products/${product.slug}`} style={{ display: "block", width: "100%", height: "100%" }}>
-            {!imgErr && product.image ? (
+            {!imgErr && validImage ? (
               <Image
-                src={product.image}
+                src={validImage}
                 alt={product.name}
                 fill
                 sizes="(max-width: 768px) 50vw, 33vw"
@@ -110,20 +131,7 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
                 unoptimized
               />
             ) : (
-              <div
-                style={{
-                  position: "absolute",
-                  inset: 0,
-                  background: "linear-gradient(135deg, #FAF4EB 0%, #E6DDD0 100%)",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
-                <svg viewBox="0 0 64 64" width="48" height="48" fill="#D4A017" style={{ opacity: 0.45 }}>
-                  <path d="M32 4 C32 4 28 16 20 22 C14 26.5 8 28 8 36 C8 44 14 48 22 48 C50 48 56 44 56 36 C56 28 50 26.5 44 22 C36 16 32 4 32 4 Z M32 46 C28 52 20 54 20 60 L44 60 C44 54 36 52 32 46 Z" />
-                </svg>
-              </div>
+              <ProductImageFallback />
             )}
           </Link>
 

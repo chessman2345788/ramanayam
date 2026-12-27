@@ -37,6 +37,24 @@ services:
         value: "900000"
       - key: RATE_LIMIT_MAX
         value: "100"
+      - key: RAG_RATE_LIMIT_MAX
+        value: "30"
+      - key: TRUST_PROXY
+        value: "1"
+      - key: EMBEDDING_PROVIDER
+        value: gemini
+      - key: EMBEDDING_MODEL
+        value: gemini-embedding-001
+      - key: EMBEDDING_DIMENSIONS
+        value: "1536"
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_GENERATION_MODEL
+        value: gemini-2.5-flash
+      - key: GEMINI_GENERATION_MAX_TOKENS
+        value: "450"
+      - key: GEMINI_GENERATION_TIMEOUT_MS
+        value: "20000"
       - key: RAZORPAY_KEY_ID
         sync: false
       - key: RAZORPAY_KEY_SECRET

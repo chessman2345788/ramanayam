@@ -17,6 +17,7 @@ import cmsRoutes from "../modules/cms";
 import settingsRoutes from "../modules/settings";
 import donationRoutes from "../modules/donations";
 import liveDarshanRoutes from "../modules/live-darshan";
+import ragRoutes from "../modules/rag";
 
 const router = Router();
 
@@ -43,6 +44,7 @@ router.get("/", (_req: Request, res: Response) => {
       "/settings",
       "/donations",
       "/live-darshan",
+      "/rag",
     ],
   });
 });
@@ -65,6 +67,7 @@ router.use("/cms", cmsRoutes);
 router.use("/settings", settingsRoutes);
 router.use("/donations", donationRoutes);
 router.use("/live-darshan", liveDarshanRoutes);
+router.use("/rag", ragRoutes);
 
 // Canonical Razorpay aliases for direct endpoint access
 router.post("/create-order", (req, res, next) => {

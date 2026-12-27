@@ -9,7 +9,7 @@ export function BrandStorySection() {
   const [imgErr, setImgErr] = useState(false);
 
   return (
-    <section style={{ padding: '64px 0', background: '#F5F0E8' }}>
+    <section style={{ padding: '64px 0', background: '#F5F0E8', overflowX: 'clip' }}>
       <div style={{ maxWidth: 1540, margin: '0 auto', padding: '0 clamp(20px, 4vw, 64px)' }}>
         
         {/* FEATURED BANNER matching reference screenshot 5 from prompt 1 */}

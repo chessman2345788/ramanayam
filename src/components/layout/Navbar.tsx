@@ -7,6 +7,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { Search, Heart, ShoppingBag, X, Menu } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useCartStore } from '@/store/cart';
+import { useUIStore } from '@/store/ui';
 
 const NAV_LINKS = [
   { label: 'Home',         href: '/home' },
@@ -26,6 +27,20 @@ export function Navbar() {
 
   const cartCount = useCartStore(s => s.items.reduce((a, i) => a + i.qty, 0));
   const openDrawer = useCartStore(s => s.openDrawer);
+  const openUiSearch = useUIStore(s => s.openSearch);
+  const closeUiSearch = useUIStore(s => s.closeSearch);
+  const openUiMobileMenu = useUIStore(s => s.openMobileMenu);
+  const closeUiMobileMenu = useUIStore(s => s.closeMobileMenu);
+
+  useEffect(() => {
+    if (searchOpen) openUiSearch();
+    else closeUiSearch();
+  }, [searchOpen, openUiSearch, closeUiSearch]);
+
+  useEffect(() => {
+    if (mobileMenuOpen) openUiMobileMenu();
+    else closeUiMobileMenu();
+  }, [mobileMenuOpen, openUiMobileMenu, closeUiMobileMenu]);
 
   useEffect(() => {
     const fn = () => setScrolled(window.scrollY > 24);
@@ -160,8 +175,8 @@ export function Navbar() {
               <Search size={19} strokeWidth={1.75} />
             </button>
 
-            {/* Wishlist */}
-            <Link href="/wishlist" aria-label="Wishlist" style={{
+            {/* Wishlist (routes to existing Account Wishlist tab) */}
+            <Link href="/account?tab=wishlist" aria-label="Wishlist" style={{
               display: 'flex', padding: 4,
               color: iconColor, transition: 'color 0.2s',
             }}

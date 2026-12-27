@@ -551,3 +551,37 @@ model LiveViewerSession {
   @@index([anonymousSessionId])
   @@map("live_viewer_sessions")
 }
+
+model KnowledgeDocument {
+  id         String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  title      String
+  sourceType String           @map("source_type")
+  sourceId   String?          @map("source_id")
+  language   String           @default("en")
+  content    String?
+  status     String           @default("draft")
+  metadata   Json             @default("{}")
+  createdAt  DateTime         @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt  DateTime         @updatedAt @map("updated_at") @db.Timestamptz()
+  chunks     KnowledgeChunk[]
+
+  @@index([sourceType], map: "idx_knowledge_documents_source")
+  @@index([status], map: "idx_knowledge_documents_status")
+  @@map("knowledge_documents")
+}
+
+model KnowledgeChunk {
+  id         String                      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  documentId String                      @map("document_id") @db.Uuid
+  chunkIndex Int                         @map("chunk_index")
+  content    String
+  embedding  Unsupported("vector(1536)")?
+  tokenCount Int?                        @map("token_count")
+  metadata   Json                        @default("{}")
+  createdAt  DateTime                    @default(now()) @map("created_at") @db.Timestamptz()
+  document   KnowledgeDocument           @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@unique([documentId, chunkIndex])
+  @@index([documentId], map: "idx_knowledge_chunks_document")
+  @@map("knowledge_chunks")
+}

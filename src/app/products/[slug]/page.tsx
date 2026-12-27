@@ -1,14 +1,10 @@
+import { cache } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ProductService } from "@/services/product.service";
 import { ProductDetailContent } from "@/features/products/components/ProductDetailContent";
 
-export async function generateMetadata({
-  params,
-}: {
-  params: Promise<{ slug: string }>;
-}): Promise<Metadata> {
-  const { slug } = await params;
+const loadProductForSlug = cache(async (slug: string): Promise<any | null> => {
   let product: any = null;
   try {
     product = await ProductService.fetchProductBySlugFromApi(slug);
@@ -19,6 +15,17 @@ export async function generateMetadata({
   if (!product || !product.name || product.name === "Untitled Product") {
     product = ProductService.getProductBySlug(slug);
   }
+
+  return product || null;
+});
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const product = await loadProductForSlug(slug);
 
   if (!product) {
     return {
@@ -38,12 +45,14 @@ export async function generateMetadata({
       siteName: "Ramanayam",
       locale: "en_IN",
       type: "website",
-      images: [
-        {
-          url: product.image,
-          alt: product.name,
-        },
-      ],
+      images: product.image
+        ? [
+            {
+              url: product.image,
+              alt: product.name,
+            },
+          ]
+        : [],
     },
     alternates: {
       canonical: `${siteUrl}/products/${product.slug}`,
@@ -57,16 +66,7 @@ export default async function ProductDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  let product: any = null;
-  try {
-    product = await ProductService.fetchProductBySlugFromApi(slug);
-  } catch {
-    product = ProductService.getProductBySlug(slug);
-  }
-
-  if (!product || !product.name || product.name === "Untitled Product") {
-    product = ProductService.getProductBySlug(slug);
-  }
+  const product = await loadProductForSlug(slug);
 
   if (!product) {
     return (

@@ -1,4 +1,12 @@
-import { PrismaClient, Product, ProductVariant, ProductImage, Collection, ProductStatus, Prisma } from "@prisma/client";
+import {
+  PrismaClient,
+  Product,
+  ProductVariant,
+  ProductImage,
+  Collection,
+  ProductStatus,
+  Prisma,
+} from "@prisma/client";
 
 export interface ProductFilters {
   status?: ProductStatus | "ALL";
@@ -158,7 +166,8 @@ export class ProductRepository {
     if (data.variantType !== undefined) updateData.variantType = data.variantType;
     if (data.status !== undefined) updateData.status = data.status;
     if (data.featured !== undefined) updateData.featured = data.featured;
-    if (data.publishedAt !== undefined) updateData.publishedAt = data.publishedAt ? new Date(data.publishedAt) : null;
+    if (data.publishedAt !== undefined)
+      updateData.publishedAt = data.publishedAt ? new Date(data.publishedAt) : null;
     if (data.seoTitle !== undefined) updateData.seoTitle = data.seoTitle;
     if (data.seoDescription !== undefined) updateData.seoDescription = data.seoDescription;
 
@@ -197,6 +206,56 @@ export class ProductRepository {
         category: true,
         vendor: true,
         collections: { include: { collection: true } },
+      },
+    });
+  }
+
+  async findPublicCatalogByIds(productIds: string[]) {
+    if (productIds.length === 0) return [];
+
+    return this.prisma.product.findMany({
+      where: {
+        id: { in: productIds },
+        status: ProductStatus.ACTIVE,
+        category: { isActive: true },
+      },
+      select: {
+        id: true,
+        name: true,
+        nameHi: true,
+        slug: true,
+        shortDescription: true,
+        featured: true,
+        category: {
+          select: {
+            id: true,
+            name: true,
+            slug: true,
+          },
+        },
+        images: {
+          orderBy: [{ isPrimary: "desc" }, { sortOrder: "asc" }],
+          take: 1,
+          select: {
+            imageUrl: true,
+          },
+        },
+        variants: {
+          where: { isActive: true },
+          orderBy: [{ isDefault: "desc" }, { createdAt: "asc" }],
+          select: {
+            id: true,
+            variantName: true,
+            price: true,
+            compareAtPrice: true,
+            isDefault: true,
+            inventory: {
+              select: {
+                availableStock: true,
+              },
+            },
+          },
+        },
       },
     });
   }

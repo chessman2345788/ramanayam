@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
+import { CatalogAssistant } from "@/components/assistant/CatalogAssistant";
 import { CartDrawer } from "@/components/cart/CartDrawer";
 import { SmoothScroll } from "@/components/ui/SmoothScroll";
 import { PageTransition } from "@/components/animations/PageTransition";
@@ -77,6 +78,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </AnimatePresence>
       </main>
       <CartDrawer />
+      <CatalogAssistant />
       <Footer />
     </div>
   );

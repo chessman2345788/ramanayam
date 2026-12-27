@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { ChevronRight, Sparkles } from "lucide-react";
-import { ProductService } from "@/services/product.service";
+import { ProductService, normalizeProductImageUrl } from "@/services/product.service";
 import { useProductDetails } from "@/features/products/hooks/useProductDetails";
 import { ProductGallery } from "@/features/products/components/ProductGallery";
 import { ProductInfo } from "@/features/products/components/ProductInfo";
@@ -44,20 +44,22 @@ export function ProductDetailContent({ product }: { product: Product }) {
     { name: "Suresh M.", date: "03 April 2026", rating: 4, comment: "Very authentic and carefully packed. Will definitely order from Ramanayam again." },
   ];
 
-  const baseImage = (product.image && !product.image.includes('photo-1593508512255') && !product.image.includes('photo-1605647540924-852290f6b0d5'))
-    ? product.image
-    : 'https://images.unsplash.com/photo-1609137144822-42173f4b66df?w=800&auto=format&fit=crop&q=80';
+  const baseImage = normalizeProductImageUrl(product.image);
 
   const galleryImages = Array.isArray(product.images) && product.images.length > 0
-    ? (product.images as any[]).map((img: any, i: number) => ({
-        src: typeof img === 'string' ? img : (img.url || img.imageUrl || baseImage),
-        label: `View ${i + 1}`,
-      }))
-    : [
-        { src: baseImage, label: "Front view" },
-        { src: baseImage, label: "Detail view" },
-        { src: baseImage, label: "Scale view" },
-      ];
+    ? (product.images as any[])
+        .map((img: any, i: number) => ({
+          src: normalizeProductImageUrl(typeof img === 'string' ? img : (img.url || img.imageUrl)) || baseImage,
+          label: `View ${i + 1}`,
+        }))
+        .filter((img) => Boolean(img.src))
+    : baseImage
+      ? [
+          { src: baseImage, label: "Front view" },
+          { src: baseImage, label: "Detail view" },
+          { src: baseImage, label: "Scale view" },
+        ]
+      : [];
 
   return (
     <div style={{ paddingTop: 'calc(var(--nav-height) + 48px)', paddingBottom: 120, background: "var(--bg-primary)", minHeight: "100vh" }}>

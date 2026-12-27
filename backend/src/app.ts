@@ -20,8 +20,21 @@ if (!process.env.COOKIE_SECRET) {
 
 const app: Express = express();
 
-// Trust the first proxy hop (required for correct IP detection behind Nginx / load balancers)
-app.set("trust proxy", 1);
+// Trust reverse proxy hops only when deployed behind a trusted proxy (never allow arbitrary spoofing locally)
+const rawTrustProxy = process.env.TRUST_PROXY;
+const trustProxy =
+  rawTrustProxy !== undefined
+    ? rawTrustProxy === "true"
+      ? true
+      : rawTrustProxy === "false"
+        ? false
+        : /^\d+$/.test(rawTrustProxy)
+          ? Number(rawTrustProxy)
+          : rawTrustProxy
+    : process.env.NODE_ENV === "production"
+      ? 1
+      : false;
+app.set("trust proxy", trustProxy);
 
 // ─── Helmet – hardened security headers ─────────────────────────────
 app.use(

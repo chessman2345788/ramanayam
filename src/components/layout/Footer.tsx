@@ -29,7 +29,7 @@ export function Footer() {
               { label: 'Shop', href: '/products' },
               { label: 'Live Darshan', href: '/live-darshan' },
               { label: 'Festivals', href: '/festivals' },
-              { label: 'Contact', href: '/contact' },
+              { label: 'Contact', href: '#' },
             ].map(item => (
               <Link key={item.label} href={item.href} style={{ fontSize: 14, color: 'rgba(26,15,10,0.65)', textDecoration: 'none', fontWeight: 400 }}>
                 {item.label}

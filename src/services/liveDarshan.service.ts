@@ -106,9 +106,38 @@ export const LiveDarshanService = {
   },
 
   fetchFeaturedStream: async (): Promise<LiveDarshan> => {
-    const res = await axiosClient.get("/live-darshan/streams/featured");
-    const raw = res.data?.data?.stream || res.data?.stream;
-    return normalizeStream(raw);
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8000);
+
+    try {
+      const targetUrl =
+        typeof window === "undefined"
+          ? `${(
+              process.env.BACKEND_API_URL ||
+              process.env.NEXT_PUBLIC_API_URL ||
+              "https://ramanayam.onrender.com/api/v1"
+            ).replace(/\/+$/, "")}/live-darshan/streams/featured`
+          : "/api/proxy/live-darshan/streams/featured";
+
+      const res = await fetch(targetUrl, {
+        headers: { "Content-Type": "application/json" },
+        cache: "no-store",
+        signal: controller.signal,
+      });
+
+      if (!res.ok) {
+        throw new Error(`Featured stream request failed (${res.status})`);
+      }
+
+      const payload = await res.json();
+      const raw = payload?.data?.stream || payload?.stream;
+      if (!raw) {
+        throw new Error("Featured stream unavailable");
+      }
+      return normalizeStream(raw);
+    } finally {
+      clearTimeout(timer);
+    }
   },
 
   fetchStreamById: async (idOrSlug: string): Promise<LiveDarshan> => {

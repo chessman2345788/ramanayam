@@ -1,6 +1,8 @@
 import { motion } from "framer-motion";
 import Image from "next/image";
 import type { Product } from "@/types/products";
+import { ProductImageFallback } from "@/components/product/ProductCard";
+import { normalizeProductImageUrl } from "@/services/product.service";
 
 interface ProductGalleryProps {
   product: Product;
@@ -23,9 +25,7 @@ export function ProductGallery({
 }: ProductGalleryProps) {
   const currentSrc = galleryImages[activeImageIndex]?.src || product.image;
   const isBadTechImage = currentSrc?.includes('photo-1593508512255') || currentSrc?.includes('photo-1605647540924-852290f6b0d5') || currentSrc?.includes('placeholder');
-  const safeImgSrc = isBadTechImage
-    ? 'https://images.unsplash.com/photo-1609137144822-42173f4b66df?w=800&auto=format&fit=crop&q=80'
-    : currentSrc;
+  const safeImgSrc = isBadTechImage ? "" : normalizeProductImageUrl(currentSrc);
 
   return (
     <div style={{ position: "sticky", top: 120 }}>
@@ -45,7 +45,7 @@ export function ProductGallery({
           marginBottom: 20,
         }}
       >
-        {!imgError ? (
+        {!imgError && safeImgSrc ? (
           <Image
             src={safeImgSrc}
             alt={product.name}
@@ -57,9 +57,7 @@ export function ProductGallery({
             unoptimized
           />
         ) : (
-          <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", background: "linear-gradient(135deg, #F3EDE3, #E8DCC8)", fontSize: 64 }}>
-            ⚜️
-          </div>
+          <ProductImageFallback iconSize={64} />
         )}
 
         {/* Discount badge */}
@@ -82,8 +80,8 @@ export function ProductGallery({
       <div style={{ display: "flex", gap: 12, justifyContent: "center" }}>
         {galleryImages.map((img, idx) => {
           const thumbSrc = (img.src && !img.src.includes('photo-1593508512255') && !img.src.includes('photo-1605647540924-852290f6b0d5'))
-            ? img.src
-            : 'https://images.unsplash.com/photo-1609137144822-42173f4b66df?w=800&auto=format&fit=crop&q=80';
+            ? normalizeProductImageUrl(img.src)
+            : "";
           return (
             <button
               key={idx}
@@ -98,10 +96,10 @@ export function ProductGallery({
                 boxShadow: activeImageIndex === idx ? "0 4px 12px rgba(232,102,10,0.25)" : "none",
               }}
             >
-              {!imgError ? (
-                <Image src={thumbSrc} alt={`${product.name} ${img.label}`} fill style={{ objectFit: "cover" }} sizes="68px" unoptimized />
+              {!imgError && thumbSrc ? (
+                <Image src={thumbSrc} alt={`${product.name} ${img.label}`} fill style={{ objectFit: "cover" }} sizes="68px" onError={() => setImgError(true)} unoptimized />
               ) : (
-                <span style={{ fontSize: 14 }}>⚜️</span>
+                <ProductImageFallback iconSize={22} />
               )}
             </button>
           );

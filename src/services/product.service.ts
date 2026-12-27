@@ -9,6 +9,18 @@ import type { Category } from "@/types/products";
  * (Render backend only allows https://ramayanam.in as Origin).
  * Falls back to direct axiosClient call if the proxy fails.
  */
+const PROXY_GET_TIMEOUT_MS = 8000;
+
+export const normalizeProductImageUrl = (rawUrl: unknown): string => {
+  if (typeof rawUrl !== "string") return "";
+  const trimmed = rawUrl.trim();
+  if (!trimmed || /\s/.test(trimmed)) return "";
+  if (/^https?:\/\/[^/\s]+/i.test(trimmed) || trimmed.startsWith("/")) {
+    return trimmed;
+  }
+  return "";
+};
+
 const proxyGet = async (path: string, params?: Record<string, any>): Promise<any> => {
   // Build query string from params
   const qs = new URLSearchParams();
@@ -19,24 +31,34 @@ const proxyGet = async (path: string, params?: Record<string, any>): Promise<any
   }
   const queryString = qs.toString();
   const proxyUrl = `/api/proxy/${path}${queryString ? `?${queryString}` : ""}`;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), PROXY_GET_TIMEOUT_MS);
 
-  // In server-side contexts (SSR/SSG), call the backend directly (no CORS issue)
-  if (typeof window === "undefined") {
-    const API_BASE = process.env.NEXT_PUBLIC_API_URL || "https://ramanayam.onrender.com/api/v1";
-    const directUrl = `${API_BASE}/${path}${queryString ? `?${queryString}` : ""}`;
-    const res = await fetch(directUrl, { cache: "no-store" });
-    if (!res.ok) throw new Error(`Backend returned ${res.status}`);
+  try {
+    // In server-side contexts (SSR/SSG), call the backend directly (prefer BACKEND_API_URL locally)
+    if (typeof window === "undefined") {
+      const API_BASE = (
+        process.env.BACKEND_API_URL ||
+        process.env.NEXT_PUBLIC_API_URL ||
+        "https://ramanayam.onrender.com/api/v1"
+      ).replace(/\/+$/, "");
+      const directUrl = `${API_BASE}/${path}${queryString ? `?${queryString}` : ""}`;
+      const res = await fetch(directUrl, { cache: "no-store", signal: controller.signal });
+      if (!res.ok) throw new Error(`Backend returned ${res.status}`);
+      const json = await res.json();
+      if (!json || json.success === false) throw new Error(json?.message || "Backend request failed");
+      return json;
+    }
+
+    // In browser, route through the Next.js API proxy to bypass CORS
+    const res = await fetch(proxyUrl, { signal: controller.signal });
+    if (!res.ok) throw new Error(`Proxy returned ${res.status}`);
     const json = await res.json();
-    if (!json || json.success === false) throw new Error(json?.message || "Backend request failed");
+    if (!json || json.success === false) throw new Error(json?.message || "Proxy request failed");
     return json;
+  } finally {
+    clearTimeout(timer);
   }
-
-  // In browser, route through the Next.js API proxy to bypass CORS
-  const res = await fetch(proxyUrl);
-  if (!res.ok) throw new Error(`Proxy returned ${res.status}`);
-  const json = await res.json();
-  if (!json || json.success === false) throw new Error(json?.message || "Proxy request failed");
-  return json;
 };
 
 export interface FetchProductsResponse {
@@ -101,16 +123,20 @@ export const mapBackendProductToFrontend = (p: any): Product => {
   const primarySku = primaryVariant.sku || p.sku || `SKU-${p.id?.slice(0, 8) || "0000"}`;
 
   const primaryImageObj = p.images?.find((img: any) => img.isPrimary) || p.images?.[0];
-  const primaryImageUrl = primaryImageObj?.imageUrl || primaryImageObj?.url || "https://images.unsplash.com/photo-1609137144822-42173f4b66df?w=800&auto=format&fit=crop&q=80";
+  const primaryImageUrl = normalizeProductImageUrl(primaryImageObj?.imageUrl || primaryImageObj?.url);
 
   const formattedImages = Array.isArray(p.images) && p.images.length > 0
-    ? p.images.map((img: any, idx: number) => ({
-        id: img.id || `img-${idx}`,
-        url: img.imageUrl || img.url || primaryImageUrl,
-        altText: img.altText || p.name,
-        isPrimary: img.isPrimary ?? (idx === 0),
-      }))
-    : [{ id: "img-default", url: primaryImageUrl, altText: p.name, isPrimary: true }];
+    ? p.images
+        .map((img: any, idx: number) => ({
+          id: img.id || `img-${idx}`,
+          url: normalizeProductImageUrl(img.imageUrl || img.url) || primaryImageUrl,
+          altText: img.altText || p.name,
+          isPrimary: img.isPrimary ?? (idx === 0),
+        }))
+        .filter((img: any) => Boolean(img.url))
+    : primaryImageUrl
+      ? [{ id: "img-default", url: primaryImageUrl, altText: p.name, isPrimary: true }]
+      : [];
 
   const formattedVariants = Array.isArray(p.variants) && p.variants.length > 0
     ? p.variants.map((v: any) => ({
@@ -445,7 +471,10 @@ export const ProductService = {
         throw new Error("Product not found in API payload");
       }
       return mapBackendProductToFrontend(raw);
-    } catch {
+    } catch (err) {
+      if (typeof window === "undefined") {
+        throw err;
+      }
       const res = await axiosClient.get(`/products/slug/${slug}`);
       const raw = res.data?.data?.product || res.data?.product || res.data?.data;
       if (!raw || (!raw.name && !raw.id)) {

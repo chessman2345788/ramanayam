@@ -56,10 +56,7 @@ export function useProducts() {
   }, []);
 
   const products = useMemo(() => {
-    if (apiProducts.length === 0) return localProducts;
-    const apiSlugs = new Set(apiProducts.map((p) => p.slug));
-    const uniqueLocal = localProducts.filter((p) => !apiSlugs.has(p.slug));
-    return [...apiProducts, ...uniqueLocal];
+    return apiProducts.length > 0 ? apiProducts : localProducts;
   }, [apiProducts, localProducts]);
 
   const [filters, setFilters] = useState<FilterState>({

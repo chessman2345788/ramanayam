@@ -1,10 +1,42 @@
 'use client';
 
+import { useState } from 'react';
 import { useCartStore } from '@/store/cart';
 import { motion, AnimatePresence } from 'framer-motion';
 import Image from 'next/image';
 import Link from 'next/link';
 import { X, Minus, Plus, ShoppingBag, ArrowRight } from 'lucide-react';
+import { ProductImageFallback } from '@/components/product/ProductCard';
+import { normalizeProductImageUrl } from '@/services/product.service';
+
+function CartItemThumb({ src, alt }: { src?: string | null; alt: string }) {
+  const [failed, setFailed] = useState(false);
+  const resolved = !failed ? normalizeProductImageUrl(src) : '';
+
+  return (
+    <div style={{
+      position: 'relative',
+      width: 72, height: 72, borderRadius: 10,
+      overflow: 'hidden', flexShrink: 0,
+      background: '#F0E8DC',
+      border: '0.5px solid rgba(26,15,10,0.08)',
+    }}>
+      {resolved ? (
+        <Image
+          src={resolved}
+          alt={alt}
+          width={72}
+          height={72}
+          unoptimized
+          onError={() => setFailed(true)}
+          style={{ objectFit: 'cover', width: '100%', height: '100%' }}
+        />
+      ) : (
+        <ProductImageFallback iconSize={26} />
+      )}
+    </div>
+  );
+}
 
 export function CartDrawer() {
   const { items, drawerOpen, closeDrawer, updateQty, removeItem, total } =
@@ -125,19 +157,7 @@ export function CartDrawer() {
                       }}
                     >
                       {/* Thumbnail */}
-                      <div style={{
-                        width: 72, height: 72, borderRadius: 10,
-                        overflow: 'hidden', flexShrink: 0,
-                        background: '#F0E8DC',
-                        border: '0.5px solid rgba(26,15,10,0.08)',
-                      }}>
-                        {item.image && (
-                          <Image src={item.image} alt={item.name}
-                            width={72} height={72}
-                            style={{ objectFit: 'cover', width: '100%', height: '100%' }}
-                          />
-                        )}
-                      </div>
+                      <CartItemThumb src={item.image} alt={item.name} />
 
                       {/* Info */}
                       <div style={{ flex: 1, minWidth: 0 }}>

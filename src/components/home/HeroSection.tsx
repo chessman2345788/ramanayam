@@ -18,13 +18,13 @@ export function HeroSection() {
       paddingTop: 100,
       paddingBottom: 48,
       position: 'relative',
+      overflowX: 'clip',
     }}>
       <div style={{
         maxWidth: 1540,
         margin: '0 auto',
         padding: '0 clamp(20px, 4vw, 64px)',
         display: 'flex',
-        flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'space-between',
         gap: 'clamp(32px, 5vw, 64px)',
